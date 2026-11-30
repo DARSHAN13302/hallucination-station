@@ -1,0 +1,34 @@
+name: Import source bundle
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    if: github.event.head_commit.message == 'Import source bundle into repository'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Restore and publish the project source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .bootstrap-source-part-* | base64 --decode > /tmp/hallucination-station-source.zip
+          unzip -t /tmp/hallucination-station-source.zip
+          mkdir -p /tmp/hallucination-station-source
+          unzip -q /tmp/hallucination-station-source.zip -d /tmp/hallucination-station-source
+          cp -a /tmp/hallucination-station-source/. .
+          rm -f .bootstrap-source-part-*
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add Hallucination Station source and project documentation"
+          git push origin HEAD:main
